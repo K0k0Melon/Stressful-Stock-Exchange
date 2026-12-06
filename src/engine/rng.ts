@@ -13,6 +13,11 @@ export interface Rng {
   pick<T>(items: readonly T[]): T;
   /** A new array with the items in random order. */
   shuffle<T>(items: readonly T[]): T[];
+  /**
+   * The generator's current position. `createRng(rng.getState())` continues the
+   * exact same sequence, which lets game state stay plain, serializable data.
+   */
+  getState(): number;
 }
 
 /** mulberry32: small, fast, good enough for a game, fully deterministic per seed. */
@@ -50,6 +55,7 @@ export function createRng(seed: number): Rng {
       }
       return out;
     },
+    getState: () => state,
   };
 }
 

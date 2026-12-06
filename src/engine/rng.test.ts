@@ -48,6 +48,14 @@ describe('createRng', () => {
     expect([...out].sort()).toEqual(input);
   });
 
+  it('getState() lets a new generator continue the same sequence', () => {
+    const a = createRng(77);
+    a.next();
+    a.next();
+    const b = createRng(a.getState());
+    for (let i = 0; i < 20; i++) expect(b.next()).toBe(a.next());
+  });
+
   it('pick() throws on an empty array', () => {
     expect(() => createRng(1).pick([])).toThrow(RangeError);
   });
