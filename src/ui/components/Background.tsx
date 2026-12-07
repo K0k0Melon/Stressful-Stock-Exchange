@@ -64,13 +64,24 @@ export function Background({ playing }: { playing: boolean }) {
   );
 }
 
-export function MotionToggle({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
+interface MotionToggleProps {
+  playing: boolean;
+  onToggle: () => void;
+  /** Icon only (for the top bar). The label stays available to screen readers and as a tooltip. */
+  compact?: boolean;
+}
+
+export function MotionToggle({ playing, onToggle, compact = false }: MotionToggleProps) {
+  const label = playing ? 'Pause background' : 'Play background';
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-pressed={!playing}
-      className="flex items-center gap-2 rounded-md border border-line bg-panel/90 px-3 py-1.5 text-sm text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      aria-label={compact ? label : undefined}
+      title={compact ? label : undefined}
+      className={`btn-plank flex items-center justify-center gap-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        compact ? 'h-10 w-10' : 'px-3 py-1.5'
+      }`}
     >
       <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
         {playing ? (
@@ -82,7 +93,7 @@ export function MotionToggle({ playing, onToggle }: { playing: boolean; onToggle
           <path d="M3 1.5v9l7.5-4.5z" />
         )}
       </svg>
-      {playing ? 'Pause background' : 'Play background'}
+      {!compact && label}
     </button>
   );
 }

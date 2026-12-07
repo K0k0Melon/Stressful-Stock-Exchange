@@ -1,7 +1,7 @@
 import type { Fruit, PriceHistory, Wallet } from '../../engine/types';
 import { TREND_CLASS, TREND_GLYPH, change, formatPct, seriesColor, trend } from '../format';
 import { FruitIcon } from './FruitIcon';
-import { Sparkline } from './Sparkline';
+import { SeedIcon } from './SeedIcon';
 
 interface Props {
   fruits: readonly Fruit[];
@@ -11,10 +11,10 @@ interface Props {
   onSelect: (slot: number) => void;
 }
 
-/** One card per fruit: today's price, move since yesterday, trend, shares owned. Click to trade it. */
+/** One stall sign per fruit: art, today's price and its move. Click a stall to trade that fruit. */
 export function PriceBoard({ fruits, prices, wallet, selectedSlot, onSelect }: Props) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Fruit prices">
+    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="Fruit stalls">
       {fruits.map((f) => {
         const history = prices[f.slot]!;
         const price = history[history.length - 1]!;
@@ -28,32 +28,25 @@ export function PriceBoard({ fruits, prices, wallet, selectedSlot, onSelect }: P
               type="button"
               onClick={() => onSelect(f.slot)}
               aria-pressed={selected}
-              aria-label={`${f.name}: ${price} Seeds, ${pct === null ? 'no change yet' : `${formatPct(pct)} since yesterday`}${owned ? `, you own ${owned}` : ''}. Select to trade.`}
-              className={`flex w-full flex-col gap-1 rounded-xl border bg-panel/95 p-3 text-left shadow-lg shadow-black/40 transition hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                selected ? 'border-accent ring-1 ring-accent' : 'border-line'
+              aria-label={`${f.name}: ${price} Seeds, ${pct === null ? 'no change yet' : `${formatPct(pct)} since yesterday`}${owned ? `, you own ${owned}` : ''}`}
+              className={`wood-frame flex w-full flex-col items-center gap-1 px-2 pt-3 pb-2 text-center transition-transform hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent ${
+                selected ? '!border-accent -translate-y-1' : ''
               }`}
             >
-              <div className="flex items-center gap-2">
-                <FruitIcon id={f.id} name={f.name} size={32} />
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded" style={{ background: seriesColor(f.slot) }} />
-                  {f.name}
-                </span>
-              </div>
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="tabular text-2xl font-bold leading-tight">{price}</div>
-                  <div className="text-xs text-ink-2">Seeds</div>
-                </div>
-                <Sparkline values={history} color={seriesColor(f.slot)} width={72} height={32} />
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className={`tabular font-medium ${TREND_CLASS[t]}`}>
-                  <span aria-hidden="true">{TREND_GLYPH[t]} </span>
-                  {pct === null ? 'New' : formatPct(pct)}
-                </span>
-                <span className="text-ink-2">{owned ? `You own ${owned}` : ' '}</span>
-              </div>
+              <FruitIcon id={f.id} name={f.name} size={64} />
+              <span className="flex items-center gap-1.5 font-pixel text-lg">
+                <span aria-hidden="true" className="inline-block h-1 w-3 rounded-sm" style={{ background: seriesColor(f.slot) }} />
+                {f.name}
+              </span>
+              <span className="flex items-center gap-1 font-pixel tabular text-3xl font-bold leading-none">
+                <SeedIcon size={20} />
+                {price}
+              </span>
+              <span className={`tabular text-sm font-medium ${TREND_CLASS[t]}`}>
+                <span aria-hidden="true">{TREND_GLYPH[t]} </span>
+                {pct === null ? 'Opening price' : formatPct(pct)}
+              </span>
+              <span className="min-h-5 text-xs text-ink-2">{owned ? `You own ${owned}` : ''}</span>
             </button>
           </li>
         );

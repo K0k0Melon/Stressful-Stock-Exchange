@@ -3,6 +3,7 @@ import type { Fruit, Wallet } from '../../engine/types';
 import { TREND_CLASS, TREND_GLYPH, formatSigned, trend } from '../format';
 import { FruitIcon } from './FruitIcon';
 import { Panel } from './Panel';
+import { SeedIcon } from './SeedIcon';
 
 interface Props {
   fruits: readonly Fruit[];
@@ -11,43 +12,47 @@ interface Props {
   startingSeeds: number;
 }
 
-/** Seeds, shares owned, and what everything is worth at today's prices. */
+/** The fruit you own and what it's worth at today's prices. */
 export function WalletPanel({ fruits, prices, wallet, startingSeeds }: Props) {
   const worth = walletValue(wallet, prices);
+  const fruitValue = worth - wallet.seeds;
   const gain = worth - startingSeeds;
   const owned = fruits.filter((f) => (wallet.holdings[f.slot]?.shares ?? 0) > 0);
   const gt = trend(gain / startingSeeds);
 
   return (
-    <Panel title="Your wallet" titleId="wallet-title">
-      <dl className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className="text-xs text-ink-2">Seeds</dt>
-          <dd className="tabular text-2xl font-bold">{wallet.seeds}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-ink-2">Total worth</dt>
-          <dd className="tabular text-2xl font-bold">
-            {worth}{' '}
-            <span className={`text-sm font-medium ${TREND_CLASS[gt]}`}>
-              <span aria-hidden="true">{TREND_GLYPH[gt]} </span>
-              {formatSigned(gain)}
-            </span>
-          </dd>
-        </div>
+    <Panel title="Your barn" titleId="barn-title">
+      <dl className="grid grid-cols-3 gap-3">
+        {[
+          ['Seeds in hand', wallet.seeds],
+          ['Fruit value', fruitValue],
+          ['Total worth', worth],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-md bg-panel-2 px-3 py-2">
+            <dt className="text-xs text-ink-2">{label}</dt>
+            <dd className="flex items-center gap-1 font-pixel tabular text-2xl font-bold">
+              <SeedIcon size={18} />
+              {value}
+            </dd>
+          </div>
+        ))}
       </dl>
+      <p className={`mt-2 text-sm ${TREND_CLASS[gt]}`}>
+        <span aria-hidden="true">{TREND_GLYPH[gt]} </span>
+        {formatSigned(gain)} Seeds since the market opened
+      </p>
 
       {owned.length === 0 ? (
-        <p className="mt-3 text-sm text-ink-2">You don't own any fruit yet.</p>
+        <p className="mt-4 text-sm text-ink-2">Your barn is empty. Buy some fruit on the Market page.</p>
       ) : (
-        <table className="tabular mt-3 w-full text-sm">
-          <caption className="sr-only">Shares you own</caption>
+        <table className="tabular mt-4 w-full text-sm">
+          <caption className="sr-only">Fruit you own</caption>
           <thead className="text-ink-2">
             <tr>
               <th scope="col" className="py-1 text-left font-medium">Fruit</th>
               <th scope="col" className="py-1 text-right font-medium">Shares</th>
               <th scope="col" className="py-1 text-right font-medium">Paid avg</th>
-              <th scope="col" className="py-1 text-right font-medium">Value</th>
+              <th scope="col" className="py-1 text-right font-medium">Worth now</th>
               <th scope="col" className="py-1 text-right font-medium">Gain</th>
             </tr>
           </thead>
@@ -60,7 +65,7 @@ export function WalletPanel({ fruits, prices, wallet, startingSeeds }: Props) {
               return (
                 <tr key={f.slot} className="border-t border-line">
                   <th scope="row" className="py-1 text-left font-normal">
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <FruitIcon id={f.id} name={f.name} size={32} />
                       {f.name}
                     </span>

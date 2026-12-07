@@ -53,7 +53,7 @@ export function App() {
             onQueue={(order) => dispatch({ type: 'queue', order })}
             onUnqueue={(index) => dispatch({ type: 'unqueue', index })}
             onEndDay={() => dispatch({ type: 'endDay' })}
-            headerExtra={<MotionToggle playing={motion} onToggle={toggleMotion} />}
+            headerExtra={<MotionToggle playing={motion} onToggle={toggleMotion} compact />}
           />
         )}
         {state.screen === 'end' && state.game && (

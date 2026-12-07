@@ -98,7 +98,7 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
           onClick={() => setShowTable((s) => !s)}
           aria-expanded={showTable}
           aria-controls={tableId}
-          className="rounded-md border border-line px-2.5 py-1 text-xs text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="btn-plank px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {showTable ? 'Show chart' : 'Show table'}
         </button>
@@ -183,7 +183,7 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
 
           {active !== null && (
             <div
-              className="pointer-events-none absolute top-2 z-10 min-w-36 rounded-md border border-line bg-panel-2 px-3 py-2 text-sm shadow-lg"
+              className="pointer-events-none absolute top-2 z-10 min-w-36 rounded-md border-2 border-wood-dark bg-panel-2 px-3 py-2 text-sm shadow-lg"
               style={flip ? { right: width - x(active) + 12 } : { left: tooltipLeft }}
               aria-live="polite"
             >

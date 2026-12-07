@@ -181,17 +181,22 @@ NPCs never sell except where their rule says so. Liquidation at game end covers 
 
 ## 9. UI
 
-- **Start screen:** title, short rules summary, "Start" button.
+**Theme:** a farm market. Panels are chalkboards in bevelled wooden frames, the main buttons are harvest yellow, and the secondary buttons are wooden planks. Headings and numbers use the Jersey 10 pixel font, which has clear, unambiguous digits, and body text uses the system font. Panels are kept few and compact so the farm background stays visible.
+
+- **Start screen:** title sign, short rules, the fruit pool, and an "Open the market" button.
 - **Market screen:**
-  - Day counter (Day d / 10).
-  - Price board: one card per fruit with its art, current price, change, and a sparkline.
-  - Larger price-history chart.
-  - Trade panel: choose a fruit, buy/sell, quantity. Shows the queued orders and the cash left after them.
-  - Wallet: Seeds, holdings, and current value.
-  - NPC trade log: one row per NPC per earlier day, with portrait and name.
-  - "End Day" button.
-- **End / reveal screen:** leaderboard, reveal panels, replay button.
-- **Styling:** Tailwind. Desktop-first, usable on tablet widths.
+  - **Top bar:** title, page tabs (Market · Charts · Barn), *Day d/10*, and a **seed counter (top right)** showing the Seeds in hand. The background pause button is also here.
+  - **Market page:** five fruit stalls (art, price, change, shares owned). Clicking a stall picks it for trading. Below the stalls is a compact order panel (buy/sell, shares, Max) with today's queued orders.
+  - **Charts page:** price-history chart with hover or arrow-key readout and a table view.
+  - **Barn page:** Seeds in hand, fruit value, total worth, the fruit you own (shares, average price paid, value, gain), and the trade log.
+  - **End Day bar:** fixed at the bottom of every page. Shows how many orders are queued, the Seeds left after they run, and the End Day button.
+- **End screen:** final Seeds, gain, leaderboard, an optional market chart, and Play again.
+- **Accessibility:**
+  - All text clears 6:1 contrast on the chalkboard.
+  - Price moves always carry ▲/▼ and a sign as well as colour.
+  - Everything is reachable by keyboard.
+  - A new day is announced to screen readers.
+  - Reduced-motion players get a still background.
 
 ## 10. Art Assets
 

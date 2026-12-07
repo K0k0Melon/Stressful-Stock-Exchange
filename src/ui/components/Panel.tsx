@@ -9,17 +9,14 @@ interface Props {
   children: ReactNode;
 }
 
-/** Near-opaque dark card that sits in front of the animated background. */
+/** A chalkboard in a wooden frame, sitting in front of the farm background. */
 export function Panel({ title, titleId, actions, className = '', children }: Props) {
   return (
-    <section
-      aria-labelledby={title ? titleId : undefined}
-      className={`rounded-xl border border-line bg-panel/95 p-4 shadow-lg shadow-black/40 backdrop-blur-sm ${className}`}
-    >
+    <section aria-labelledby={title ? titleId : undefined} className={`wood-frame p-4 ${className}`}>
       {(title || actions) && (
         <div className="mb-3 flex items-center justify-between gap-2">
           {title && (
-            <h2 id={titleId} className="text-sm font-semibold tracking-wide text-ink-2 uppercase">
+            <h2 id={titleId} className="font-pixel text-lg font-bold text-accent">
               {title}
             </h2>
           )}

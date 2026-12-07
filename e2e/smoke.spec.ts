@@ -8,7 +8,8 @@ test('plays a full solo game from the start screen to the end screen', async ({ 
   // ?seed only works in dev builds; it makes the run repeatable.
   await page.goto('/?seed=7');
   await page.getByRole('button', { name: 'Open the market' }).click();
-  await expect(page.getByText('Day 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Today is Day 1')).toBeAttached();
+  await expect(page.getByText('100 Seeds in hand')).toBeAttached();
 
   // Queue a buy of the first fruit; Seeds-after-orders must drop.
   await page.getByLabel('Shares').fill('2');
@@ -17,17 +18,24 @@ test('plays a full solo game from the start screen to the end screen', async ({ 
 
   // An impossible sell is refused with a reason and not queued.
   await page.getByText('Sell', { exact: true }).click();
-  await page.locator('select').selectOption('1');
+  await page.getByRole('list', { name: 'Fruit stalls' }).getByRole('button').nth(1).click();
   await page.getByLabel('Shares').fill('5');
   await page.getByRole('button', { name: /^Add order: Sell/ }).click();
   await expect(page.getByText(/Not enough shares/)).toBeVisible();
+
+  // The other pages open from the top bar.
+  await page.getByRole('button', { name: 'Charts' }).click();
+  await expect(page.getByRole('group', { name: 'Price history chart' })).toBeVisible();
+  await page.getByRole('button', { name: 'Barn' }).click();
+  await expect(page.getByRole('heading', { name: 'Your barn' })).toBeVisible();
+  await page.getByRole('button', { name: 'Market' }).click();
 
   for (let day = 1; day <= 10; day++) {
     await page.getByRole('button', { name: new RegExp(`^End Day ${day}\\b`) }).click();
   }
 
   await expect(page.getByRole('heading', { name: 'Market closed' })).toBeVisible();
-  await expect(page.getByText(/^\d+ Seeds$/)).toBeVisible();
+  await expect(page.getByText(/from 100$/)).toBeVisible();
   await expect(page.getByRole('table', { name: /Final standings/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Play again' }).click();
