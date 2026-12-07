@@ -5,6 +5,7 @@ import { EndDayBar } from '../components/EndDayBar';
 import { Panel } from '../components/Panel';
 import { PriceBoard } from '../components/PriceBoard';
 import { PriceChart } from '../components/PriceChart';
+import { RivalsPanel } from '../components/RivalsPanel';
 import { TopBar, type MarketPage } from '../components/TopBar';
 import { TradeLog } from '../components/TradeLog';
 import { TradePanel, previewQueue } from '../components/TradePanel';
@@ -21,8 +22,8 @@ interface Props {
 }
 
 /**
- * The trading day, split over three light pages so the farm stays visible:
- * Market (stalls + order form), Charts (price history), Barn (what you own + trade log).
+ * The trading day, split over light pages so the farm stays visible: Market (stalls + order form),
+ * Charts (price history), Rivals (what each NPC traded), Barn (what you own + your trade log).
  */
 export function MarketScreen({ game, queue, onQueue, onUnqueue, onEndDay, headerExtra }: Props) {
   const [page, setPage] = useState<MarketPage>('market');
@@ -66,6 +67,13 @@ export function MarketScreen({ game, queue, onQueue, onUnqueue, onEndDay, header
             <Panel title="Price history" titleId="chart-title">
               <PriceChart fruits={game.fruits} prices={game.prices} days={days} />
             </Panel>
+          </div>
+        )}
+
+        {page === 'rivals' && (
+          <div className="mx-auto max-w-6xl">
+            <h2 className="sr-only">Rivals</h2>
+            <RivalsPanel fruits={game.fruits} rivals={game.traders.filter((t) => !t.isPlayer)} log={game.log} />
           </div>
         )}
 

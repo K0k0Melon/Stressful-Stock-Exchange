@@ -10,7 +10,7 @@ interface Props {
 const describe = (o: Order, fruits: readonly Fruit[], price: number) =>
   `${o.side === 'buy' ? 'Bought' : 'Sold'} ${o.quantity} ${fruits[o.slot]!.name} @ ${price}`;
 
-/** What happened on each past day, newest first. Rival traders join this log in a later update. */
+/** Your own trades on each past day, newest first. Rivals have their own page. */
 export function TradeLog({ fruits, log, traderId }: Props) {
   return (
     <Panel title="Trade log" titleId="log-title">

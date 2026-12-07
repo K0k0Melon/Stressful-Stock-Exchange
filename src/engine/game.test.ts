@@ -9,7 +9,7 @@ const sell = (slot: number, quantity: number): Order => ({ side: 'sell', slot, q
 
 /** No noise and flat starting prices, so every number can be worked out by hand. */
 const quietGame = () =>
-  newGame({ seed: 1, config: { noisePct: 0 }, startingPrices: [10, 10, 10, 10, 10] });
+  newGame({ seed: 1, config: { noisePct: 0 }, startingPrices: [10, 10, 10, 10, 10], npcStrategies: [] });
 
 const player = (s: GameState) => s.traders.find((t) => t.id === PLAYER_ID)!;
 

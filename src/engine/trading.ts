@@ -86,6 +86,28 @@ export function applyOrders(
   return { wallet: current, executed, rejected };
 }
 
+/**
+ * Trims orders so every one can run (GAME_SPEC §4 step 3.2): buys shrink to what the
+ * Seeds left can afford, sells to the shares held, and anything that hits 0 is dropped.
+ * Each order is fitted to the wallet as it stands after the ones before it.
+ */
+export function fitOrders(wallet: Wallet, orders: readonly Order[], prices: readonly number[]): Order[] {
+  let current = wallet;
+  const fitted: Order[] = [];
+  for (const order of orders) {
+    const price = prices[order.slot];
+    if (price === undefined || !Number.isInteger(order.quantity) || order.quantity < 1) continue;
+    const limit =
+      order.side === 'buy' ? Math.floor(current.seeds / price) : (current.holdings[order.slot]?.shares ?? 0);
+    const quantity = Math.min(order.quantity, limit);
+    if (quantity < 1) continue;
+    const trimmed = { ...order, quantity };
+    current = executeOrder(current, trimmed, prices);
+    fitted.push(trimmed);
+  }
+  return fitted;
+}
+
 /** Seeds plus the value of every holding at the given prices. */
 export function walletValue(wallet: Wallet, prices: readonly number[]): number {
   return wallet.holdings.reduce(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyOrders, emptyWallet, executeOrder, netDemand, validateOrder, walletValue } from './trading';
+import { applyOrders, emptyWallet, executeOrder, fitOrders, netDemand, validateOrder, walletValue } from './trading';
 import type { Order } from './types';
 
 const prices = [10, 4, 7, 20, 1];
@@ -71,6 +71,19 @@ describe('applyOrders', () => {
     expect(wallet.seeds).toBe(30);
     expect(wallet.holdings[0]!.shares).toBe(5);
     expect(wallet.holdings[1]!.shares).toBe(5);
+  });
+});
+
+describe('fitOrders', () => {
+  it('shrinks buys to what the Seeds left can afford and sells to the shares held', () => {
+    const w = executeOrder(emptyWallet(100, 5), buy(0, 3), prices); // 70 Seeds, 3 Apple
+    expect(fitOrders(w, [sell(0, 10), buy(3, 10)], prices)).toEqual([sell(0, 3), buy(3, 5)]);
+    // sell 3 @10 → 100 Seeds; 100 / 20 = 5 shares of slot 3
+  });
+
+  it('drops orders that shrink to nothing and junk orders', () => {
+    expect(fitOrders(emptyWallet(3, 5), [buy(0, 2), sell(1, 1), buy(9, 1), buy(4, 0)], prices)).toEqual([]);
+    expect(fitOrders(emptyWallet(3, 5), [buy(4, 5)], prices)).toEqual([buy(4, 3)]);
   });
 });
 

@@ -74,6 +74,15 @@ export interface DayRecord {
 
 export type GamePhase = 'trading' | 'over';
 
+/** Hidden pairing of an NPC trader with its strategy. Revealed only at game end. */
+export interface NpcSeat {
+  /** Matches a Trader id; also the character id. */
+  traderId: string;
+  strategyId: string;
+  /** Plain-JSON params bound by the strategy's setup(). */
+  params: unknown;
+}
+
 export interface GameState {
   config: GameConfig;
   /** Current day, 1-based. Equals `days` on the final trading day; stays there once over. */
@@ -82,6 +91,8 @@ export interface GameState {
   fruits: Fruit[];
   prices: PriceHistory;
   traders: Trader[];
+  /** One per NPC trader, in the same order as they appear in `traders`. */
+  npcs: NpcSeat[];
   log: DayRecord[];
   /** Saved RNG position (see Rng.getState). */
   rngState: number;

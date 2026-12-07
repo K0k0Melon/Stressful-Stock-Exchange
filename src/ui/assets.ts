@@ -5,6 +5,7 @@
  */
 import backgroundVideo from '../assets/background/farm-loop.mp4';
 import backgroundStill from '../assets/background/farm-still.jpg';
+import npcPiskel from '../assets/npcs/npcs.piskel?raw';
 
 const fruitFiles = import.meta.glob<string>('../assets/fruits/*.png', {
   eager: true,
@@ -27,3 +28,43 @@ export const background = {
   /** First frame, shown when motion is off or before the video loads. */
   still: backgroundStill,
 };
+
+// ---- NPC characters: read straight from the Piskel project, so edits there show up as-is ----
+
+export interface SpriteSheet {
+  src: string;
+  frameWidth: number;
+  frameHeight: number;
+  /** Top-left corner of each frame in the sheet, by frame index. */
+  frames: { x: number; y: number }[];
+}
+
+/** Reads the first layer of a Piskel file into a sprite sheet. Returns null if it can't. */
+export function parsePiskel(raw: string): SpriteSheet | null {
+  try {
+    const doc = JSON.parse(raw) as { piskel: { width: number; height: number; layers: string[] } };
+    const { width, height, layers } = doc.piskel;
+    const layer = JSON.parse(layers[0]!) as {
+      chunks: { layout: number[][]; base64PNG: string }[];
+    };
+    const chunk = layer.chunks[0]!;
+    const frames: { x: number; y: number }[] = [];
+    // layout[column][row] = frame index
+    chunk.layout.forEach((column, c) =>
+      column.forEach((frame, r) => {
+        frames[frame] = { x: c * width, y: r * height };
+      }),
+    );
+    return { src: chunk.base64PNG, frameWidth: width, frameHeight: height, frames };
+  } catch {
+    return null;
+  }
+}
+
+export const npcSheet = parsePiskel(npcPiskel);
+
+/**
+ * The part of each 41×50 frame the character actually fills (measured from the art),
+ * so portraits show the character, not the empty canvas around it.
+ */
+export const NPC_CROP = { x: 11, y: 14, width: 18, height: 22 };

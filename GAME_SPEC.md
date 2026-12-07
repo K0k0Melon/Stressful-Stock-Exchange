@@ -153,8 +153,8 @@ interface NpcStrategy<P> {
 
 | Strategy | Params | Rule |
 |---|---|---|
-| **Chaser** | — | Buys the fruit with the highest `C[·][d]`. |
-| **Bargain Hunter** | — | Buys the fruit with the lowest `C[·][d]`. |
+| **Chaser** | — | Buys the fruit with the highest `C[·][d]`. Sits out if no fruit rose. |
+| **Bargain Hunter** | — | Buys the fruit with the lowest `C[·][d]`. Sits out if no fruit fell. |
 | **Loyalist** | Fruit X | Buys X every day. Never sells. |
 | **Copycat** | — | Repeats the player's orders from day `d−1`, trimmed to fit its own Seeds and holdings. |
 | **Profit Taker** | — | Sells all of any holding priced at ≥ 120% of its average cost. If it then holds nothing, buys the cheapest fruit. |
@@ -186,6 +186,7 @@ NPCs never sell except where their rule says so. Liquidation at game end covers 
 - **Start screen:** title sign, short rules, the fruit pool, and an "Open the market" button.
 - **Market screen:**
   - **Top bar:** title, page tabs (Market · Charts · Barn), *Day d/10*, and a **seed counter (top right)** showing the Seeds in hand. The background pause button is also here.
+  - **Rivals page:** one card per NPC (portrait + name) listing what it bought and sold each day, newest first. Their rules and Seeds stay hidden until the end.
   - **Market page:** five fruit stalls (art, price, change, shares owned). Clicking a stall picks it for trading. Below the stalls is a compact order panel (buy/sell, shares, Max) with today's queued orders.
   - **Charts page:** price history drawn as **fruit vines**:
     - Each vine is in its fruit's own colour (`FRUIT_COLORS` in `src/ui/format.ts`), with leaves between days and the fruit's icon at its tip, so colour is never the only cue.
@@ -210,7 +211,7 @@ NPCs never sell except where their rule says so. Liquidation at game end covers 
 | Asset | Path | Format |
 |---|---|---|
 | Fruit stocks (pool of 9) | `src/assets/fruits/<Name>Stock.png` | 32×32 pixel art, transparent. Drawn at whole multiples (32, 64) so pixels stay crisp |
-| NPC characters (11) | `src/assets/npcs/npcs.piskel` | Piskel project, one 41×50 frame per character, transparent (wired up in M4) |
+| NPC characters (11) | `src/assets/npcs/npcs.piskel` | Piskel project, one 41×50 frame per character, transparent. Read directly at build time, so edits in Piskel show up as-is. Names live in `src/engine/npcs/characters.ts` |
 | Background | `src/assets/background/farm-loop.mp4` | 1548×878 H.264 loop, ~3.6 s, audio removed |
 | Background still | `src/assets/background/farm-still.jpg` | First frame of the loop |
 

@@ -6,14 +6,19 @@ import { DEFAULT_CONFIG, FRUIT_COUNT, type GameConfig } from './config';
 import { FRUIT_POOL, type FruitDef } from './fruits';
 import { nextPrices, startingPrices as drawStartingPrices } from './market';
 import { createRng, randomSeed } from './rng';
-import { applyOrders, emptyWallet, netDemand, walletValue } from './trading';
+import { CHARACTERS } from './npcs/characters';
+import { NPC_STRATEGIES, strategyById } from './npcs/registry';
+import type { MarketView } from './npcs/types';
+import { applyOrders, emptyWallet, fitOrders, netDemand, walletValue } from './trading';
 import {
   PLAYER_ID,
   type DayRecord,
   type Fruit,
   type GameState,
   type LeaderboardEntry,
+  type NpcSeat,
   type Order,
+  type Trader,
   type TraderDayLog,
 } from './types';
 
@@ -25,6 +30,11 @@ export interface NewGameOptions {
   fruits?: readonly FruitDef[];
   /** Override the random starting prices (tests). */
   startingPrices?: readonly number[];
+  /**
+   * Seat exactly these NPC strategies, by id (tests). `[]` means a solo game.
+   * Default: draw config.npcCount of them at random from NPC_STRATEGIES.
+   */
+  npcStrategies?: readonly string[];
   playerName?: string;
 }
 
@@ -40,6 +50,27 @@ export function newGame(options: NewGameOptions = {}): GameState {
     : drawStartingPrices(FRUIT_COUNT, rng, config);
   if (opening.length !== FRUIT_COUNT) throw new Error(`Need exactly ${FRUIT_COUNT} starting prices`);
 
+  // NPCs (GAME_SPEC §3.3): distinct strategies, each paired with a random, distinct character.
+  const strategies = options.npcStrategies
+    ? options.npcStrategies.map(strategyById)
+    : rng
+        .shuffle(NPC_STRATEGIES)
+        .slice(0, Math.min(NPC_STRATEGIES.length, rng.int(config.npcCount.min, config.npcCount.max)));
+  if (strategies.length > CHARACTERS.length) throw new Error('More NPCs than characters');
+  const cast = rng.shuffle(CHARACTERS).slice(0, strategies.length);
+  const slots = fruits.map((f) => f.slot);
+  const npcs: NpcSeat[] = strategies.map((strategy, i) => ({
+    traderId: cast[i]!.id,
+    strategyId: strategy.id,
+    params: strategy.setup(rng, slots),
+  }));
+  const npcTraders: Trader[] = cast.map((c) => ({
+    id: c.id,
+    name: c.name,
+    isPlayer: false,
+    wallet: emptyWallet(config.startingSeeds, FRUIT_COUNT),
+  }));
+
   return {
     config,
     day: 1,
@@ -53,7 +84,9 @@ export function newGame(options: NewGameOptions = {}): GameState {
         isPlayer: true,
         wallet: emptyWallet(config.startingSeeds, FRUIT_COUNT),
       },
+      ...npcTraders,
     ],
+    npcs,
     log: [],
     rngState: rng.getState(),
   };
@@ -76,9 +109,24 @@ export function resolveDay(state: GameState, playerOrders: readonly Order[]): Ga
   const fruitCount = state.fruits.length;
   const logs: TraderDayLog[] = [];
 
-  // NPC orders join here in Milestone 4. Every trader sees the same price, so order doesn't matter.
+  // NPCs decide from what was known at the start of the day; nobody sees today's orders.
+  // Every trader trades at the same price, so the order they run in doesn't matter.
+  const view: MarketView = {
+    day: state.day,
+    fruitCount,
+    prices: state.prices,
+    log: state.log,
+    config: state.config,
+  };
+  const npcOrders = (trader: Trader): Order[] => {
+    const seat = state.npcs.find((n) => n.traderId === trader.id);
+    if (!seat) return [];
+    const wanted = strategyById(seat.strategyId).decide(view, trader.wallet, seat.params);
+    return fitOrders(trader.wallet, wanted, prices);
+  };
+
   const traders = state.traders.map((trader) => {
-    const orders = trader.isPlayer ? playerOrders : [];
+    const orders = trader.isPlayer ? playerOrders : npcOrders(trader);
     const result = applyOrders(trader.wallet, orders, prices);
     logs.push({ traderId: trader.id, executed: result.executed, rejected: result.rejected });
     return { ...trader, wallet: result.wallet };

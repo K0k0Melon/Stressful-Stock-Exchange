@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { SeedIcon } from './SeedIcon';
 
-export type MarketPage = 'market' | 'charts' | 'barn';
+export type MarketPage = 'market' | 'charts' | 'rivals' | 'barn';
 
 export const PAGES: { id: MarketPage; label: string }[] = [
   { id: 'market', label: 'Market' },
   { id: 'charts', label: 'Charts' },
+  { id: 'rivals', label: 'Rivals' },
   { id: 'barn', label: 'Barn' },
 ];
 

@@ -4,6 +4,7 @@ import type { GameState } from '../../engine/types';
 import { TREND_CLASS, TREND_GLYPH, formatPct, formatSigned, trend } from '../format';
 import { Panel } from '../components/Panel';
 import { PriceChart } from '../components/PriceChart';
+import { NpcPortrait } from '../components/NpcPortrait';
 import { SeedIcon } from '../components/SeedIcon';
 
 export function EndScreen({ game, onPlayAgain }: { game: GameState; onPlayAgain: () => void }) {
@@ -72,7 +73,12 @@ export function EndScreen({ game, onPlayAgain }: { game: GameState; onPlayAgain:
             {board.map((e) => (
               <tr key={e.traderId} className={`border-t border-line ${e.isPlayer ? 'text-accent' : ''}`}>
                 <td className="py-1.5">#{e.rank}</td>
-                <th scope="row" className="py-1.5 text-left font-[inherit]">{e.name}</th>
+                <th scope="row" className="py-1.5 text-left font-[inherit]">
+                  <span className="flex items-center gap-2">
+                    {e.isPlayer ? <SeedIcon size={32} /> : <NpcPortrait characterId={e.traderId} scale={2} />}
+                    {e.name}
+                  </span>
+                </th>
                 <td className="py-1.5 text-right">{e.seeds}</td>
               </tr>
             ))}
