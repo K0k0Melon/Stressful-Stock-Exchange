@@ -3,6 +3,7 @@
  * Every function takes a GameState and returns a new one; nothing is mutated.
  */
 import { DEFAULT_CONFIG, FRUIT_COUNT, type GameConfig } from './config';
+import { FRUIT_POOL, type FruitDef } from './fruits';
 import { nextPrices, startingPrices as drawStartingPrices } from './market';
 import { createRng, randomSeed } from './rng';
 import { applyOrders, emptyWallet, netDemand, walletValue } from './trading';
@@ -16,13 +17,12 @@ import {
   type TraderDayLog,
 } from './types';
 
-export const DEFAULT_FRUIT_NAMES = ['Apple', 'Banana', 'Cherry', 'Durian', 'Mango'] as const;
-
 export interface NewGameOptions {
   /** Fixed seed for tests. Omit in the real game for an unpredictable one. */
   seed?: number;
   config?: Partial<GameConfig>;
-  fruitNames?: readonly string[];
+  /** Use exactly these fruits, in slot order (tests). Default: draw 5 from FRUIT_POOL. */
+  fruits?: readonly FruitDef[];
   /** Override the random starting prices (tests). */
   startingPrices?: readonly number[];
   playerName?: string;
@@ -31,10 +31,10 @@ export interface NewGameOptions {
 export function newGame(options: NewGameOptions = {}): GameState {
   const config: GameConfig = { ...DEFAULT_CONFIG, ...options.config };
   const rng = createRng(options.seed ?? randomSeed());
-  const names = options.fruitNames ?? DEFAULT_FRUIT_NAMES;
-  if (names.length !== FRUIT_COUNT) throw new Error(`Need exactly ${FRUIT_COUNT} fruit names`);
+  const picked = options.fruits ?? rng.shuffle(FRUIT_POOL).slice(0, FRUIT_COUNT);
+  if (picked.length !== FRUIT_COUNT) throw new Error(`Need exactly ${FRUIT_COUNT} fruits`);
 
-  const fruits: Fruit[] = names.map((name, slot) => ({ slot, name }));
+  const fruits: Fruit[] = picked.map((f, slot) => ({ slot, id: f.id, name: f.name }));
   const opening = options.startingPrices
     ? [...options.startingPrices]
     : drawStartingPrices(FRUIT_COUNT, rng, config);

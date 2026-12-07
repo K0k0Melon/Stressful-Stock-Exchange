@@ -34,7 +34,7 @@
 
 All setup randomness comes from one injected `Rng` (see §10).
 
-1. **Fruits:** 5 fixed slots (e.g. Apple, Banana, Cherry, Durian, Mango). Each starting price is a random whole number from **5 to 20**.
+1. **Fruits:** draw **5** distinct fruits at random from the fruit pool (currently 9: Banana, Coconut, Cranberry, Lemon, Mango, Orange, Pear, Pineapple, Strawberry; see `src/engine/fruits.ts`). They fill slots 0–4. Each starting price is a random whole number from **5 to 20**.
 2. **Hidden Rules:** draw **2–3** distinct rules from the rule pool. Each rule's `setup` binds its parameters at random (which fruit slots, and so on).
 3. **NPCs:** draw **4–5** distinct strategies from the NPC pool. Pair each with a randomly chosen, distinct character (name + portrait). Each strategy's `setup` binds its parameters at random (e.g. Loyalist's favourite fruit).
 4. **Wallets:** the player and every NPC start with 100 Seeds and no shares.
@@ -195,16 +195,18 @@ NPCs never sell except where their rule says so. Liquidation at game end covers 
 
 ## 10. Art Assets
 
-**All art is made by the project owner.** The code uses only placeholders until the real art is added.
+**All art is made by the project owner.** Claude creates no art. Missing art falls back to a **coloured box with a text label**.
 
 | Asset | Path | Format |
 |---|---|---|
-| Fruit stocks (5) | `src/assets/fruits/<slot>.png` | PNG or SVG, transparent, square, ~256px |
-| NPC portraits | `src/assets/npcs/<characterId>.png` | PNG or SVG, transparent, square, ~256px |
-| Background | `src/assets/background.png` | ≥ 1920×1080 |
+| Fruit stocks (pool of 9) | `src/assets/fruits/<Name>Stock.png` | 32×32 pixel art, transparent. Drawn at whole multiples (32, 64) so pixels stay crisp |
+| NPC characters (11) | `src/assets/npcs/npcs.piskel` | Piskel project, one 41×50 frame per character, transparent (wired up in M4) |
+| Background | `src/assets/background/farm-loop.mp4` | 1548×878 H.264 loop, ~3.6 s, audio removed |
+| Background still | `src/assets/background/farm-still.jpg` | First frame of the loop |
 
-- `src/ui/assets.ts` is the single manifest mapping IDs to files. Swapping in an asset means dropping in the file and editing one line.
-- Missing assets fall back to a **coloured box with a text label**.
+- `src/ui/assets.ts` is the single manifest. Any `<Name>Stock.png` in the fruits folder is picked up automatically as fruit id `<name>`. Adding a new fruit takes two steps: drop in its PNG, then add one line to `src/engine/fruits.ts`.
+- The background loops behind the dashboard as a muted, decorative video, dimmed so the panels in front stay readable. Panels are near-opaque.
+- **Motion:** the background starts paused for players whose system asks for reduced motion. A Pause/Play background button is always available, and the choice is remembered.
 - NPC art belongs to the **character**, never the strategy. Characters are paired with strategies at random, so a portrait never gives away an NPC's rule.
 
 ## 11. Architecture

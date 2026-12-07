@@ -1,1 +1,55 @@
 @import "tailwindcss";
+
+/* Dark chart/panel tokens (validated with the dataviz palette checker on #191919). */
+@theme {
+  --color-page: #0b0b0b;
+  --color-panel: #191919;
+  --color-panel-2: #222222;
+  --color-ink: #efefef;
+  --color-ink-2: #9c9c9c;
+  --color-grid: #303030;
+  --color-axis: #474747;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-up: #53c556;
+  --color-down: #eb6263;
+  --color-accent: #e8b931;
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide number-input spinners; the trade panel has its own −/+ buttons. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FRUIT_POOL } from './fruits';
 import { emptyWallet } from './trading';
 import { currentPrices, leaderboard, liquidate, newGame, playerWon, resolveDay } from './game';
 import { PLAYER_ID, type GameState, type Order } from './types';
@@ -23,12 +24,30 @@ describe('newGame', () => {
     const s = newGame({ seed: 42 });
     expect(s.day).toBe(1);
     expect(s.phase).toBe('trading');
-    expect(s.fruits.map((f) => f.name)).toEqual(['Apple', 'Banana', 'Cherry', 'Durian', 'Mango']);
+    expect(s.fruits.map((f) => f.slot)).toEqual([0, 1, 2, 3, 4]);
     expect(player(s).wallet).toEqual(emptyWallet(100, 5));
     for (const p of currentPrices(s)) {
       expect(p).toBeGreaterThanOrEqual(5);
       expect(p).toBeLessThanOrEqual(20);
     }
+  });
+
+  it('draws 5 different fruits from the pool', () => {
+    const ids = newGame({ seed: 42 }).fruits.map((f) => f.id);
+    expect(new Set(ids).size).toBe(5);
+    for (const id of ids) expect(FRUIT_POOL.some((f) => f.id === id)).toBe(true);
+  });
+
+  it('varies the fruit line-up between seeds', () => {
+    const lineups = new Set(
+      Array.from({ length: 20 }, (_, seed) => newGame({ seed }).fruits.map((f) => f.id).join()),
+    );
+    expect(lineups.size).toBeGreaterThan(1);
+  });
+
+  it('can be given a fixed line-up', () => {
+    const s = newGame({ seed: 1, fruits: FRUIT_POOL.slice(0, 5) });
+    expect(s.fruits.map((f) => f.id)).toEqual(['banana', 'coconut', 'cranberry', 'lemon', 'mango']);
   });
 
   it('is deterministic for a fixed seed', () => {

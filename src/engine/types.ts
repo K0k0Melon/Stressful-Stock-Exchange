@@ -6,6 +6,8 @@ export type FruitSlot = number;
 
 export interface Fruit {
   slot: FruitSlot;
+  /** Stable id from the fruit pool, e.g. "banana". Used to find its art. */
+  id: string;
   /** Display name, e.g. "Apple". */
   name: string;
 }
