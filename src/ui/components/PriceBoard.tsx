@@ -1,5 +1,5 @@
 import type { Fruit, PriceHistory, Wallet } from '../../engine/types';
-import { TREND_CLASS, TREND_GLYPH, change, formatPct, seriesColor, trend } from '../format';
+import { TREND_CLASS, TREND_GLYPH, change, formatPct, fruitColor, trend } from '../format';
 import { FruitIcon } from './FruitIcon';
 import { SeedIcon } from './SeedIcon';
 
@@ -35,7 +35,7 @@ export function PriceBoard({ fruits, prices, wallet, selectedSlot, onSelect }: P
             >
               <FruitIcon id={f.id} name={f.name} size={64} />
               <span className="flex items-center gap-1.5 font-pixel text-lg">
-                <span aria-hidden="true" className="inline-block h-1 w-3 rounded-sm" style={{ background: seriesColor(f.slot) }} />
+                <span aria-hidden="true" className="inline-block h-1 w-3 rounded-sm" style={{ background: fruitColor(f.id) }} />
                 {f.name}
               </span>
               <span className="flex items-center gap-1 font-pixel tabular text-3xl font-bold leading-none">

@@ -1,6 +1,9 @@
 import { useEffect, useId, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Fruit, PriceHistory } from '../../engine/types';
-import { dayLabel, dayLabelLong, seriesColor } from '../format';
+import { dayLabel, dayLabelLong, fruitColor } from '../format';
+import { angleAt, dodge, monotoneSegments, niceTicks, pointAt, vinePath, type Pt } from '../vine';
+import { FruitIcon } from './FruitIcon';
+import { fruitArt } from '../assets';
 
 interface Props {
   fruits: readonly Fruit[];
@@ -10,7 +13,12 @@ interface Props {
   height?: number;
 }
 
-const MARGIN = { left: 40, right: 16, top: 12, bottom: 28 };
+const MARGIN = { left: 40, right: 56, top: 20, bottom: 30 };
+const ICON = 32;
+const LEAF_FILL = '#6fbf4a';
+const LEAF_EDGE = '#2f5e23';
+/** A small leaf pointing along +x from the origin. */
+const LEAF_PATH = 'M0,0 C2.5,-4 7,-4.5 10,0 C7,4.5 2.5,4 0,0 Z';
 
 /** Tracks an element's width. A callback ref, so it re-attaches if the element remounts. */
 function useElementWidth<T extends HTMLElement>(fallback: number) {
@@ -19,7 +27,7 @@ function useElementWidth<T extends HTMLElement>(fallback: number) {
   useEffect(() => {
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.max(240, Math.floor(entry.contentRect.width)));
+      if (entry) setWidth(Math.max(280, Math.floor(entry.contentRect.width)));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -27,23 +35,15 @@ function useElementWidth<T extends HTMLElement>(fallback: number) {
   return [setEl, width] as const;
 }
 
-/** Round step (1, 2 or 5 × 10^k) giving about `count` ticks from 0 to max. */
-function niceTicks(max: number, count = 4): number[] {
-  const raw = Math.max(max, 1) / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
-  const top = Math.ceil(max / step) * step;
-  return Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
-}
-
 /**
- * Price history of every fruit: one line per fruit, coloured by slot.
- * Hover or focus + arrow keys show every fruit's price for a day; a table view
- * gives the same numbers without the chart.
+ * Price history drawn as fruit vines: one vine per fruit in that fruit's colour,
+ * with its icon at the tip. Hover, or focus + arrow keys, reads every price for a day;
+ * the legend highlights one fruit; a table view gives the same numbers without the chart.
  */
-export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
-  const [wrapRef, width] = useElementWidth<HTMLDivElement>(640);
+export function PriceChart({ fruits, prices, days, height = 320 }: Props) {
+  const [wrapRef, width] = useElementWidth<HTMLDivElement>(720);
   const [active, setActive] = useState<number | null>(null);
+  const [highlight, setHighlight] = useState<number | null>(null);
   const [showTable, setShowTable] = useState(false);
   const tableId = useId();
   const hintId = useId();
@@ -52,11 +52,18 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
   const lastIndex = points - 1;
   const innerW = width - MARGIN.left - MARGIN.right;
   const innerH = height - MARGIN.top - MARGIN.bottom;
-  const ticks = niceTicks(Math.max(...prices.flat()) * 1.1);
+  const all = prices.flat();
+  const ticks = niceTicks(Math.min(...all) - 1, Math.max(...all) + 1);
+  const yMin = ticks[0]!;
   const yMax = ticks[ticks.length - 1]!;
 
   const x = (i: number) => MARGIN.left + (i / days) * innerW;
-  const y = (v: number) => MARGIN.top + innerH - (v / yMax) * innerH;
+  const y = (v: number) => MARGIN.top + innerH - ((v - yMin) / (yMax - yMin)) * innerH;
+
+  // Fruit icons at the vine tips, nudged apart so they never overlap.
+  const tipY = fruits.map((f) => y(prices[f.slot]![lastIndex]!));
+  const iconY = dodge(tipY, ICON + 2, MARGIN.top, MARGIN.top + innerH);
+  const iconX = x(lastIndex) + 12;
 
   const indexAt = (clientX: number, rect: DOMRect) => {
     const i = Math.round(((clientX - rect.left - MARGIN.left) / innerW) * days);
@@ -79,17 +86,32 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
     setActive(Math.min(lastIndex, Math.max(0, next)));
   };
 
-  const tooltipLeft = active === null ? 0 : x(active) + 12;
-  const flip = tooltipLeft + 170 > width;
+  const dim = (slot: number) => (highlight !== null && highlight !== slot ? 0.18 : 1);
+  const tooltipLeft = active === null ? 0 : x(active) + 14;
+  const flip = tooltipLeft + 180 > width;
+
+  // Draw the highlighted vine last so it sits on top.
+  const drawOrder = [...fruits].sort((a, b) => (a.slot === highlight ? 1 : 0) - (b.slot === highlight ? 1 : 0));
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <ul className="flex flex-wrap gap-2" aria-label="Fruits on the chart. Select one to highlight its vine.">
           {fruits.map((f) => (
-            <li key={f.slot} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded" style={{ background: seriesColor(f.slot) }} />
-              {f.name}
+            <li key={f.slot}>
+              <button
+                type="button"
+                aria-pressed={highlight === f.slot}
+                onClick={() => setHighlight((h) => (h === f.slot ? null : f.slot))}
+                className={`flex items-center gap-1.5 rounded-md border-2 py-0.5 pr-2.5 pl-1 text-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  highlight === f.slot ? 'border-accent bg-panel-2' : 'border-transparent hover:bg-panel-2'
+                }`}
+                style={{ opacity: dim(f.slot) === 1 ? 1 : 0.6 }}
+              >
+                <FruitIcon id={f.id} name={f.name} size={ICON} />
+                <span aria-hidden="true" className="inline-block h-1 w-4 rounded-full" style={{ background: fruitColor(f.id) }} />
+                {f.name}
+              </button>
             </li>
           ))}
         </ul>
@@ -105,7 +127,7 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
       </div>
 
       {showTable ? (
-        <div id={tableId} className="max-h-72 overflow-auto rounded-md border border-line">
+        <div id={tableId} className="max-h-80 overflow-auto rounded-md border-2 border-wood-dark">
           <table className="tabular w-full text-sm">
             <caption className="sr-only">Price of each fruit by day, in Seeds</caption>
             <thead className="sticky top-0 bg-panel-2 text-ink-2">
@@ -154,12 +176,12 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
           >
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'var(--color-axis)' : 'var(--color-grid)'} strokeWidth={1} />
-                <text x={MARGIN.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--color-ink-2)" className="tabular">{t}</text>
+                <line x1={MARGIN.left} x2={width - MARGIN.right + 8} y1={y(t)} y2={y(t)} stroke={t === yMin ? "var(--color-axis)" : "var(--color-grid)"} strokeWidth={1} strokeDasharray={t === yMin ? undefined : "2 4"} />
+                <text x={MARGIN.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={12} fill="var(--color-ink-2)" className="tabular">{t}</text>
               </g>
             ))}
             {Array.from({ length: days + 1 }, (_, i) => (
-              <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize={11} fill={i <= lastIndex ? 'var(--color-ink-2)' : 'var(--color-axis)'}>
+              <text key={i} x={x(i)} y={height - 9} textAnchor="middle" fontSize={12} fill={i <= lastIndex ? 'var(--color-ink-2)' : 'var(--color-axis)'}>
                 {dayLabel(i, days)}
               </text>
             ))}
@@ -168,14 +190,67 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
               <line x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={MARGIN.top + innerH} stroke="var(--color-ink-2)" strokeWidth={1} />
             )}
 
-            {fruits.map((f) => {
-              const series = prices[f.slot]!;
-              const path = series.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+            {drawOrder.map((f) => {
+              const pts: Pt[] = prices[f.slot]!.map((v, i) => [x(i), y(v)] as const);
+              const color = fruitColor(f.id);
+              const segs = monotoneSegments(pts);
               const markAt = active ?? lastIndex;
               return (
-                <g key={f.slot}>
-                  <path d={path} fill="none" stroke={seriesColor(f.slot)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                  <circle cx={x(markAt)} cy={y(series[markAt]!)} r={4} fill={seriesColor(f.slot)} stroke="var(--color-panel)" strokeWidth={2} />
+                <g key={f.slot} opacity={dim(f.slot)} style={{ transition: 'opacity 150ms' }}>
+                  {/* Dark under-stroke keeps each vine readable where vines cross. */}
+                  <path d={vinePath(pts)} fill="none" stroke="#10190f" strokeOpacity={0.7} strokeWidth={6} strokeLinecap="round" />
+                  <path d={vinePath(pts)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />
+                  {segs.map((s, i) => {
+                    if (s.p1[0] - s.p0[0] < 26) return null;
+                    const [lx, ly] = pointAt(s, 0.5);
+                    const side = (i + f.slot) % 2 === 0 ? -1 : 1;
+                    return (
+                      <path
+                        key={i}
+                        d={LEAF_PATH}
+                        transform={`translate(${lx.toFixed(1)},${ly.toFixed(1)}) rotate(${(angleAt(s, 0.5) + side * 55).toFixed(0)})`}
+                        fill={LEAF_FILL}
+                        stroke={LEAF_EDGE}
+                        strokeWidth={1}
+                      />
+                    );
+                  })}
+                  {pts.map(([px, py], i) => (
+                    <circle
+                      key={i}
+                      cx={px}
+                      cy={py}
+                      r={i === markAt ? 5.5 : 3.5}
+                      fill={color}
+                      stroke="#10190f"
+                      strokeWidth={2}
+                    />
+                  ))}
+                </g>
+              );
+            })}
+
+            {/* Fruit icons at the tip of each vine, with a short tendril when nudged. */}
+            {fruits.map((f, k) => {
+              const ty = tipY[k]!;
+              const iy = iconY[k]!;
+              const src = fruitArt[f.id];
+              return (
+                <g key={f.slot} opacity={dim(f.slot)}>
+                  {Math.abs(iy - ty) > 3 && (
+                    <path
+                      d={`M${x(lastIndex) + 6},${ty} C${iconX - 2},${ty} ${iconX - 6},${iy} ${iconX},${iy}`}
+                      fill="none"
+                      stroke={fruitColor(f.id)}
+                      strokeWidth={1.5}
+                      strokeDasharray="2 2"
+                    />
+                  )}
+                  {src ? (
+                    <image href={src} x={iconX} y={iy - ICON / 2} width={ICON} height={ICON} style={{ imageRendering: 'pixelated' }} />
+                  ) : (
+                    <circle cx={iconX + ICON / 2} cy={iy} r={10} fill={fruitColor(f.id)} />
+                  )}
                 </g>
               );
             })}
@@ -183,19 +258,21 @@ export function PriceChart({ fruits, prices, days, height = 260 }: Props) {
 
           {active !== null && (
             <div
-              className="pointer-events-none absolute top-2 z-10 min-w-36 rounded-md border-2 border-wood-dark bg-panel-2 px-3 py-2 text-sm shadow-lg"
-              style={flip ? { right: width - x(active) + 12 } : { left: tooltipLeft }}
+              className="pointer-events-none absolute top-2 z-10 min-w-40 rounded-md border-2 border-wood-dark bg-panel-2 px-3 py-2 text-sm shadow-lg"
+              style={flip ? { right: width - x(active) + 14 } : { left: tooltipLeft }}
               aria-live="polite"
             >
-              <div className="mb-1 text-xs text-ink-2">{dayLabelLong(active, days)}</div>
-              <ul>
-                {fruits.map((f) => (
-                  <li key={f.slot} className="flex items-center gap-2">
-                    <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded" style={{ background: seriesColor(f.slot) }} />
-                    <strong className="tabular w-8 text-right font-semibold">{prices[f.slot]![active]}</strong>
-                    <span className="text-ink-2">{f.name}</span>
-                  </li>
-                ))}
+              <div className="mb-1 font-pixel text-base text-accent">{dayLabelLong(active, days)}</div>
+              <ul className="space-y-0.5">
+                {[...fruits]
+                  .sort((a, b) => prices[b.slot]![active]! - prices[a.slot]![active]!)
+                  .map((f) => (
+                    <li key={f.slot} className="flex items-center gap-2">
+                      <FruitIcon id={f.id} name={f.name} size={ICON} />
+                      <strong className="tabular w-7 text-right font-pixel text-lg">{prices[f.slot]![active]}</strong>
+                      <span className="text-ink-2">{f.name}</span>
+                    </li>
+                  ))}
               </ul>
             </div>
           )}

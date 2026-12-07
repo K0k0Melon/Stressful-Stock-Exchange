@@ -187,7 +187,12 @@ NPCs never sell except where their rule says so. Liquidation at game end covers 
 - **Market screen:**
   - **Top bar:** title, page tabs (Market · Charts · Barn), *Day d/10*, and a **seed counter (top right)** showing the Seeds in hand. The background pause button is also here.
   - **Market page:** five fruit stalls (art, price, change, shares owned). Clicking a stall picks it for trading. Below the stalls is a compact order panel (buy/sell, shares, Max) with today's queued orders.
-  - **Charts page:** price-history chart with hover or arrow-key readout and a table view.
+  - **Charts page:** price history drawn as **fruit vines**:
+    - Each vine is in its fruit's own colour (`FRUIT_COLORS` in `src/ui/format.ts`), with leaves between days and the fruit's icon at its tip, so colour is never the only cue.
+    - The curves pass exactly through each price and never bulge past it.
+    - The y-axis zooms to the prices seen, with a minimum span of 8 Seeds.
+    - Selecting a fruit in the legend highlights its vine.
+    - Hover, or focus + arrow keys, reads every price for a day. A table view gives the same numbers.
   - **Barn page:** Seeds in hand, fruit value, total worth, the fruit you own (shares, average price paid, value, gain), and the trade log.
   - **End Day bar:** fixed at the bottom of every page. Shows how many orders are queued, the Seeds left after they run, and the End Day button.
 - **End screen:** final Seeds, gain, leaderboard, an optional market chart, and Play again.

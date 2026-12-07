@@ -4,7 +4,7 @@
 /*
   Farm-market theme: wooden frames around chalkboard panels.
   Text and chart colours were contrast-checked against the chalkboard (#23332a);
-  every text colour clears 6:1, every chart series clears 3:1 and the colour-blind checks.
+  every text colour clears 6:1. Fruit vine colours live in src/ui/format.ts (FRUIT_COLORS).
 */
 @theme {
   --color-page: #1a120b;          /* dark soil: text on harvest-yellow buttons */
@@ -22,11 +22,6 @@
   --color-wood: #7a4d2a;
   --color-wood-light: #a06a3b;
   --color-wood-dark: #3b2414;
-  --color-series-1: #338ced;
-  --color-series-2: #e76624;
-  --color-series-3: #00a888;
-  --color-series-4: #d28e05;
-  --color-series-5: #e24d8b;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-pixel: "Jersey 10", system-ui, sans-serif;
 }

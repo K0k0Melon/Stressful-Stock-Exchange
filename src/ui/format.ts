@@ -1,15 +1,26 @@
 /** Display helpers shared by the screens. */
 
-/** Series colour per fruit slot. Follows the slot, never the rank. */
-export const SERIES_COLORS = [
-  'var(--color-series-1)',
-  'var(--color-series-2)',
-  'var(--color-series-3)',
-  'var(--color-series-4)',
-  'var(--color-series-5)',
-] as const;
+/**
+ * Each fruit's own colour, used for its vine on the chart and its key on the stall.
+ * Picked inside each fruit's natural hue, then spread as far apart as possible and
+ * checked for at least 3:1 contrast on the chalkboard (#23332a). Similar fruits
+ * (Banana/Lemon, Orange/Mango, Strawberry/Cranberry) are told apart by lightness,
+ * and every vine also carries its fruit icon, so colour is never the only cue.
+ */
+export const FRUIT_COLORS: Readonly<Record<string, string>> = {
+  banana: '#fee561',
+  lemon: '#b8cd08',
+  pear: '#7daf5f',
+  pineapple: '#14915d',
+  orange: '#fe9d26',
+  mango: '#e36b2f',
+  strawberry: '#ee0b44',
+  cranberry: '#d95e9c',
+  coconut: '#f5e9d9',
+};
 
-export const seriesColor = (slot: number): string => SERIES_COLORS[slot % SERIES_COLORS.length]!;
+/** Fallback for a fruit added to the pool without a colour yet. */
+export const fruitColor = (id: string): string => FRUIT_COLORS[id] ?? '#b9c4b2';
 
 /** Fractional change between two prices, or null when there's nothing to compare. */
 export function change(history: readonly number[], index = history.length - 1): number | null {
