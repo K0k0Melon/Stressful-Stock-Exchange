@@ -30,7 +30,7 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
   startingSeeds: 100,
   startPriceMin: 5,
   startPriceMax: 20,
-  k: 0.02,
+  k: 0.04,
   clampPct: 0.4,
   noisePct: 0.02,
   minPrice: 1,
